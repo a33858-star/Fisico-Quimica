@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Efeito Fotoelétrico — Einstein</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@300;400;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #e8c547;
+    --amber: #f0a500;
+    --deep: #0a0a0f;
+    --panel: #0f0f1a;
+    --panel2: #13131f;
+    --text: #e8e0d0;
+    --muted: #8a8070;
+    --accent: #4fc3f7;
+    --green: #69db7c;
+    --red: #ff6b6b;
+    --border: rgba(232, 197, 71, 0.2);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    width: 12px; height: 12px;
+    background: var(--gold);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.15s ease;
+    mix-blend-mode: screen;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1px solid rgba(232,197,71,0.5);
+    border-radius: 50%;
+    position: fixed;
+    top: 0; left: 0;
+    pointer-events: none;
+    z-index: 9998;
+    transition: transform 0.35s ease;
+  }
+
+  /* ─── CANVAS BG ─── */
+  #bgCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 3rem;
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-decoration: none;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+
+  /* ─── SECTIONS WRAPPER ─── */
+  main { position: relative; z-index: 1; }
+
+  section { min-height: 100vh; padding: 120px 5vw 80px; }
+
+  /* ─── HERO ─── */
+  #hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 4rem;
+    min-height: 100vh;
+    padding-top: 140px;
+  }
+  .hero-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.3s forwards;
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1.0;
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.5s forwards;
+  }
+  .hero-title em {
+    color: var(--gold);
+    font-style: italic;
+  }
+  .hero-subtitle {
+    font-size: 1.25rem;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 2.5rem;
+    max-width: 500px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.7s forwards;
+  }
+  .hero-year {
+    font-family: 'Playfair Display', serif;
+    font-size: 8rem;
+    font-weight: 900;
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(232,197,71,0.2);
+    position: absolute;
+    top: 50%; right: 3vw;
+    transform: translateY(-50%);
+    pointer-events: none;
+    opacity: 0;
+    animation: fadeUp 0.8s 1s forwards;
+  }
+  .hero-badges {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.9s forwards;
+  }
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--gold);
+    letter-spacing: 0.1em;
+    background: rgba(232,197,71,0.05);
+  }
+  .hero-visual {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+  #photoCanvas {
+    width: 100%;
+    max-width: 480px;
+    height: 420px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel);
+  }
+
+  /* ─── SCROLL INDICATOR ─── */
+  .scroll-hint {
+    position: absolute;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.2em;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    animation: pulse 2s infinite;
+  }
+  .scroll-hint::after {
+    content: '';
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+  }
+
+  /* ─── SECTION HEADER ─── */
+  .sec-header {
+    margin-bottom: 4rem;
+  }
+  .sec-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+    display: block;
+  }
+  .sec-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+  .sec-line {
+    width: 60px;
+    height: 2px;
+    background: var(--gold);
+    margin-top: 1.5rem;
+  }
+
+  /* ─── CONTEXTO HISTÓRICO ─── */
+  #contexto {
+    background: linear-gradient(180deg, var(--deep) 0%, var(--panel) 100%);
+  }
+  .timeline {
+    position: relative;
+    padding-left: 2rem;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--gold), transparent);
+  }
+  .tl-item {
+    position: relative;
+    margin-bottom: 3rem;
+    opacity: 0;
+    transform: translateX(-20px);
+    transition: all 0.6s ease;
+  }
+  .tl-item.visible { opacity: 1; transform: none; }
+  .tl-dot {
+    width: 10px; height: 10px;
+    background: var(--gold);
+    border-radius: 50%;
+    position: absolute;
+    left: -2.5rem;
+    top: 0.3rem;
+    box-shadow: 0 0 12px var(--gold);
+  }
+  .tl-year {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    margin-bottom: 0.4rem;
+  }
+  .tl-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 0.6rem;
+  }
+  .tl-text {
+    color: var(--muted);
+    font-size: 1.05rem;
+    line-height: 1.7;
+    max-width: 600px;
+  }
+
+  /* ─── GRID CONTENT ─── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+    align-items: start;
+  }
+  .three-col {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .card:hover {
+    border-color: var(--gold);
+    transform: translateY(-4px);
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+  }
+  .card-icon {
+    font-size: 2.5rem;
+    margin-bottom: 1rem;
+  }
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+    color: var(--text);
+  }
+  .card-text {
+    color: var(--muted);
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  /* ─── FORMULA BOX ─── */
+  .formula-box {
+    background: var(--panel);
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    padding: 2.5rem 3rem;
+    text-align: center;
+    position: relative;
+    margin: 3rem 0;
+  }
+  .formula-box::after {
+    content: 'EQUAÇÃO FUNDAMENTAL';
+    position: absolute;
+    top: -0.6rem;
+    left: 2rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--gold);
+    background: var(--deep);
+    padding: 0 0.5rem;
+    letter-spacing: 0.2em;
+  }
+  .formula {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    color: var(--gold);
+    margin-bottom: 1rem;
+    font-style: italic;
+  }
+  .formula-legend {
+    display: flex;
+    justify-content: center;
+    gap: 2rem;
+    flex-wrap: wrap;
+    margin-top: 1.5rem;
+  }
+  .legend-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+  .legend-item span {
+    color: var(--gold);
+    font-style: italic;
+    font-family: 'Playfair Display', serif;
+    font-size: 0.9rem;
+  }
+
+  /* ─── INTERACTIVE SIMULATOR ─── */
+  #simulador { background: var(--panel); }
+
+  .sim-container {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+  .sim-controls {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.5rem;
+  }
+  .sim-controls h3 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--gold);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+  .control-group {
+    margin-bottom: 1.5rem;
+  }
+  .control-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+  }
+  .control-label span {
+    color: var(--gold);
+    font-size: 0.75rem;
+  }
+  input[type=range] {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 2px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: var(--gold);
+    cursor: pointer;
+    box-shadow: 0 0 8px var(--gold);
+  }
+  .material-select {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    color: var(--text);
+    padding: 0.5rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    margin-top: 0.3rem;
+    cursor: pointer;
+  }
+  .sim-output {
+    display: grid;
+    gap: 1rem;
+  }
+  #simCanvas {
+    width: 100%;
+    height: 340px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  .sim-readouts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  .readout {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem;
+    text-align: center;
+  }
+  .readout-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+  }
+  .readout-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.3rem;
+    color: var(--gold);
+  }
+  .readout-unit {
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin-left: 0.2rem;
+  }
+  .status-ok { color: var(--green) !important; }
+  .status-fail { color: var(--red) !important; }
+
+  /* ─── APLICAÇÕES ─── */
+  #aplicacoes { background: var(--deep); }
+
+  .app-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+  }
+  .app-card {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2rem 1.5rem;
+    transition: all 0.3s;
+    cursor: default;
+  }
+  .app-card:hover {
+    border-color: var(--gold);
+    background: rgba(232,197,71,0.04);
+    transform: translateY(-3px);
+  }
+  .app-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+  .app-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+  .app-desc {
+    font-size: 0.95rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  /* ─── CONCEITOS ─── */
+  #conceitos { background: var(--panel); }
+
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3rem;
+  }
+  .concept-big {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    line-height: 1.85;
+    color: var(--text);
+  }
+  .concept-big strong {
+    color: var(--gold);
+  }
+  .key-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .fact {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1.2rem;
+    background: var(--panel2);
+    border-left: 2px solid var(--gold);
+    border-radius: 0 4px 4px 0;
+  }
+  .fact-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.4rem;
+    color: var(--gold);
+    opacity: 0.4;
+    min-width: 30px;
+    font-weight: 700;
+  }
+  .fact-text {
+    font-size: 1rem;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+  .fact-text strong { color: var(--text); }
+
+  /* ─── QUIZ ─── */
+  #quiz { background: var(--deep); }
+
+  .quiz-box {
+    max-width: 700px;
+    margin: 0 auto;
+  }
+  .quiz-question {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem;
+    margin-bottom: 2rem;
+    line-height: 1.4;
+  }
+  .quiz-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-bottom: 2rem;
+  }
+  .quiz-btn {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1rem 1.5rem;
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    font-size: 1.05rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quiz-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .quiz-btn.correct { border-color: var(--green); color: var(--green); background: rgba(105,219,124,0.08); }
+  .quiz-btn.wrong { border-color: var(--red); color: var(--red); background: rgba(255,107,107,0.08); }
+  .quiz-feedback {
+    padding: 1rem 1.5rem;
+    border-radius: 4px;
+    font-size: 1rem;
+    display: none;
+    margin-bottom: 1rem;
+  }
+  .quiz-feedback.show { display: block; }
+  .quiz-feedback.correct { background: rgba(105,219,124,0.1); border: 1px solid var(--green); color: var(--green); }
+  .quiz-feedback.wrong { background: rgba(255,107,107,0.1); border: 1px solid var(--red); color: var(--red); }
+  .quiz-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.5rem;
+  }
+  .btn-primary {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.8rem 2rem;
+    background: var(--gold);
+    color: var(--deep);
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+    font-weight: 700;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 0.8rem 2rem;
+    background: transparent;
+    color: var(--gold);
+    border: 1px solid var(--gold);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: rgba(232,197,71,0.1); }
+  .quiz-progress {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+  .quiz-score {
+    font-family: 'Playfair Display', serif;
+    font-size: 3rem;
+    color: var(--gold);
+    text-align: center;
+    margin: 2rem 0 1rem;
+  }
+  .quiz-result-text {
+    text-align: center;
+    color: var(--muted);
+    font-size: 1.1rem;
+    line-height: 1.6;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    position: relative;
+    z-index: 1;
+    padding: 3rem 5vw;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--deep);
+  }
+  .footer-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+  }
+  .footer-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; }
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 10px var(--gold); }
+    50% { box-shadow: 0 0 30px var(--gold), 0 0 60px rgba(232,197,71,0.3); }
+  }
+
+  /* ─── REVEAL ANIMATION ─── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ─── DIVIDER ─── */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 2rem 0;
+    opacity: 0.3;
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    #hero { grid-template-columns: 1fr; gap: 2rem; }
+    .hero-year { display: none; }
+    .two-col, .three-col, .concept-grid, .sim-container { grid-template-columns: 1fr; }
+    .sim-readouts { grid-template-columns: repeat(2, 1fr); }
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    section { padding: 100px 1.5rem 60px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Cursors -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- Animated BG -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">⚛ Efeito Fotoelétrico</div>
+  <ul class="nav-links">
+    <li><a href="#hero">Início</a></li>
+    <li><a href="#contexto">Contexto</a></li>
+    <li><a href="#conceitos">Conceitos</a></li>
+    <li><a href="#simulador">Simulador</a></li>
+    <li><a href="#aplicacoes">Aplicações</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+  </ul>
+</nav>
+
+<main>
+
+  <!-- ══════ HERO ══════ -->
+  <section id="hero">
+    <div class="hero-left">
+      <div class="hero-label">Grupo 5 · Física e Química · 1.º TGPSI</div>
+      <h1 class="hero-title">
+        Einstein e o<br>
+        <em>Efeito</em><br>
+        Fotoelétrico
+      </h1>
+      <p class="hero-subtitle">
+        Em 1905, Albert Einstein propôs que a luz é composta por partículas discretas de energia — os <strong>fotões</strong> — revolucionando a física moderna e abrindo caminho à mecânica quântica.
+      </p>
+      <div class="hero-badges">
+        <div class="badge">Prémio Nobel 1921</div>
+        <div class="badge">E = hf</div>
+        <div class="badge">Mecânica Quântica</div>
+        <div class="badge">Fotão</div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <canvas id="photoCanvas"></canvas>
+    </div>
+    <div class="hero-year">1905</div>
+    <div class="scroll-hint">SCROLL</div>
+  </section>
+
+  <!-- ══════ CONTEXTO HISTÓRICO ══════ -->
+  <section id="contexto">
+    <div class="sec-header reveal">
+      <span class="sec-num">01 — Contexto Histórico</span>
+      <h2 class="sec-title">A Crise da Física Clássica</h2>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="two-col">
+      <div class="timeline">
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-year">1887</div>
+          <div class="tl-title">Descoberta de Hertz</div>
+          <div class="tl-text">Heinrich Hertz observa que a luz ultravioleta incidente sobre eléctrodos metálicos provoca a emissão de cargas elétricas — o primeiro registo do efeito fotoelétrico.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-year">1899</div>
+          <div class="tl-title">Thomson e o Eletrão</div>
+          <div class="tl-text">J.J. Thomson identifica as partículas emitidas como eletrões, estabelecendo a base para compreender o mecanismo do efeito.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-year">1900</div>
+          <div class="tl-title">Planck e a Quantização</div>
+          <div class="tl-text">Max Planck propõe que a energia é emitida em pacotes discretos (quanta) para resolver a catástrofe ultravioleta. A constante de Planck <em>h</em> nasce aqui.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-year">1905</div>
+          <div class="tl-title">Einstein — Annus Mirabilis</div>
+          <div class="tl-text">Einstein publica o seu artigo revolucionário sobre o efeito fotoelétrico, explicando que a luz consiste em quanta — os fotões — cada um com energia E = hf.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-year">1916</div>
+          <div class="tl-title">Millikan Confirma</div>
+          <div class="tl-text">Robert Millikan, depois de 10 anos tentando refutar Einstein experimentalmente, acaba por confirmar com precisão a teoria fotoelétrica.</div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot"></div>
+          <div class="tl-year">1921</div>
+          <div class="tl-title">Prémio Nobel da Física</div>
+          <div class="tl-text">Albert Einstein recebe o Prémio Nobel da Física — precisamente pela descoberta da lei do efeito fotoelétrico, não pela relatividade.</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card reveal">
+          <div class="card-icon">💡</div>
+          <div class="card-title">O Problema da Física Clássica</div>
+          <div class="card-text">
+            A onda eletromagnética clássica previa que: (1) qualquer frequência de luz, com intensidade suficiente, deveria libertar eletrões; (2) a energia dos eletrões aumentaria com a intensidade da luz. Ambas as previsões eram <strong style="color:var(--red)">erradas</strong>.
+          </div>
+        </div>
+        <br>
+        <div class="card reveal">
+          <div class="card-icon">🔬</div>
+          <div class="card-title">Observações Inexplicáveis</div>
+          <div class="card-text">
+            Experimentalmente verificou-se que: há uma frequência mínima (limiar) abaixo da qual nenhum eletrão é emitido; a energia dos eletrões depende da frequência, não da intensidade; a emissão é instantânea, mesmo com luz fraca.
+          </div>
+        </div>
+        <br>
+        <div class="card reveal">
+          <div class="card-icon">✨</div>
+          <div class="card-title">A Genialidade de Einstein</div>
+          <div class="card-text">
+            Einstein foi além de Planck: enquanto Planck quantizava apenas a <em>emissão</em>, Einstein propôs que a própria <em>luz</em> é quantizada. Cada fotão tem energia proporcional à frequência da radiação.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ CONCEITOS FUNDAMENTAIS ══════ -->
+  <section id="conceitos">
+    <div class="sec-header reveal">
+      <span class="sec-num">02 — Conceitos Fundamentais</span>
+      <h2 class="sec-title">A Teoria Explicada</h2>
+      <div class="sec-line"></div>
+    </div>
+
+    <div class="formula-box reveal">
+      <div class="formula">E<sub style="font-size:0.5em">fotão</sub> = h · f = h · c / λ</div>
+      <div style="color:var(--muted); font-size:1rem; margin-top:0.5rem">Energia cinética máxima do eletrão emitido:</div>
+      <div class="formula" style="font-size:2rem; margin-top:0.5rem">E<sub style="font-size:0.5em">c</sub> = hf − W₀</div>
+      <div class="formula-legend">
+        <div class="legend-item"><span>h</span> = 6,626 × 10⁻³⁴ J·s (Constante de Planck)</div>
+        <div class="legend-item"><span>f</span> = frequência da radiação (Hz)</div>
+        <div class="legend-item"><span>c</span> = 3×10⁸ m/s (velocidade da luz)</div>
+        <div class="legend-item"><span>λ</span> = comprimento de onda (m)</div>
+        <div class="legend-item"><span>W₀</span> = trabalho de extração (J)</div>
+        <div class="legend-item"><span>Ec</span> = energia cinética do eletrão (J)</div>
+      </div>
+    </div>
+
+    <div class="concept-grid">
+      <div class="concept-big reveal">
+        <p>Quando um <strong>fotão</strong> colide com a superfície de um metal, transfere <em>toda</em> a sua energia a um eletrão. Parte dessa energia — o <strong>trabalho de extração (W₀)</strong> — é usada para vencer a atração do núcleo atômico. O restante converte-se em energia cinética do eletrão.</p>
+        <br>
+        <p>Se a energia do fotão for <strong>menor</strong> que o trabalho de extração, <em>nenhum eletrão é emitido</em>, independentemente da intensidade da luz. Isto é o chamado <strong>efeito de limiar</strong>.</p>
+        <br>
+        <p>A <strong>frequência de corte f₀</strong> é a frequência mínima para que a emissão ocorra: <em>hf₀ = W₀</em>. Abaixo deste valor, mesmo que a luz brilhe durante horas, não há emissão fotoelétrica.</p>
+        <br>
+        <p>Aumentar a <strong>intensidade da luz</strong> não aumenta a energia de cada eletrão — apenas aumenta o <em>número</em> de fotões e, portanto, o <em>número</em> de eletrões emitidos.</p>
+      </div>
+      <div class="key-facts">
+        <div class="fact reveal">
+          <div class="fact-num">01</div>
+          <div class="fact-text"><strong>Efeito Instantâneo</strong> — A emissão ocorre sem atraso detetável. Um único fotão pode libertar um eletrão imediatamente, mesmo com baixíssima intensidade.</div>
+        </div>
+        <div class="fact reveal">
+          <div class="fact-num">02</div>
+          <div class="fact-text"><strong>Frequência Limiar (f₀)</strong> — Cada material tem uma frequência mínima característica. Para o sódio: f₀ ≈ 5,6 × 10¹⁴ Hz. Para o ouro: f₀ ≈ 1,2 × 10¹⁵ Hz.</div>
+        </div>
+        <div class="fact reveal">
+          <div class="fact-num">03</div>
+          <div class="fact-text"><strong>Energia ∝ Frequência</strong> — A velocidade máxima dos eletrões emitidos cresce com a frequência da luz, não com a sua intensidade.</div>
+        </div>
+        <div class="fact reveal">
+          <div class="fact-num">04</div>
+          <div class="fact-text"><strong>Corrente ∝ Intensidade</strong> — A corrente fotoelétrica (número de eletrões por segundo) aumenta proporcionalmente à intensidade da luz incidente.</div>
+        </div>
+        <div class="fact reveal">
+          <div class="fact-num">05</div>
+          <div class="fact-text"><strong>Dualidade Onda-Corpúsculo</strong> — O efeito fotoelétrico demonstra o comportamento corpuscular da luz, complementando a sua natureza ondulatória.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ SIMULADOR ══════ -->
+  <section id="simulador">
+    <div class="sec-header reveal">
+      <span class="sec-num">03 — Simulador Interativo</span>
+      <h2 class="sec-title">Experimenta o Efeito</h2>
+      <div class="sec-line"></div>
+    </div>
+    <p class="reveal" style="color:var(--muted); margin-bottom:2rem; font-size:1.05rem;">Ajusta a frequência da luz e o material metálico para observar a emissão de eletrões em tempo real.</p>
+
+    <div class="sim-container">
+      <div class="sim-controls">
+        <h3>Parâmetros</h3>
+        <div class="control-group">
+          <div class="control-label">Frequência da Luz <span id="freqDisplay">6.0</span> × 10¹⁴ Hz</div>
+          <input type="range" id="freqSlider" min="3" max="15" step="0.1" value="6">
+        </div>
+        <div class="control-group">
+          <div class="control-label">Intensidade <span id="intDisplay">50</span>%</div>
+          <input type="range" id="intSlider" min="10" max="100" step="1" value="50">
+        </div>
+        <div class="control-group">
+          <div class="control-label">Material</div>
+          <select class="material-select" id="materialSelect">
+            <option value="cs">Césio (Cs) — W₀ = 2,0 eV</option>
+            <option value="na" selected>Sódio (Na) — W₀ = 2,3 eV</option>
+            <option value="al">Alumínio (Al) — W₀ = 4,1 eV</option>
+            <option value="cu">Cobre (Cu) — W₀ = 4,7 eV</option>
+            <option value="au">Ouro (Au) — W₀ = 5,1 eV</option>
+          </select>
+        </div>
+        <div class="divider"></div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);line-height:2;">
+          <div>1 eV = 1,6 × 10⁻¹⁹ J</div>
+          <div>h = 6,626 × 10⁻³⁴ J·s</div>
+        </div>
+      </div>
+      <div class="sim-output">
+        <canvas id="simCanvas"></canvas>
+        <div class="sim-readouts">
+          <div class="readout">
+            <div class="readout-label">Energia do Fotão</div>
+            <div class="readout-value" id="rEnergia">—<span class="readout-unit">eV</span></div>
+          </div>
+          <div class="readout">
+            <div class="readout-label">Trabalho Extração</div>
+            <div class="readout-value" id="rWork">—<span class="readout-unit">eV</span></div>
+          </div>
+          <div class="readout">
+            <div class="readout-label">Ec Máxima</div>
+            <div class="readout-value" id="rEc">—<span class="readout-unit">eV</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ APLICAÇÕES ══════ -->
+  <section id="aplicacoes">
+    <div class="sec-header reveal">
+      <span class="sec-num">04 — Aplicações Modernas</span>
+      <h2 class="sec-title">O Legado do Efeito Fotoelétrico</h2>
+      <div class="sec-line"></div>
+    </div>
+    <p class="reveal" style="color:var(--muted); margin-bottom:2.5rem; font-size:1.1rem; max-width:650px;">O efeito fotoelétrico deixou de ser uma curiosidade científica para se tornar a base de inúmeras tecnologias que usamos no quotidiano.</p>
+
+    <div class="app-grid">
+      <div class="app-card reveal">
+        <div class="app-icon">☀️</div>
+        <div class="app-name">Painéis Solares</div>
+        <div class="app-desc">As células fotovoltaicas convertem luz solar em eletricidade através do efeito fotoelétrico em semicondutores como o silício. Base de toda a energia solar moderna.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon">📷</div>
+        <div class="app-name">Sensores de Imagem</div>
+        <div class="app-desc">Os sensores CCD e CMOS presentes em câmeras digitais, smartphones e telescópios espaciais detectam fotões e convertem-nos em sinais elétricos — efeito fotoelétrico aplicado.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon">🚪</div>
+        <div class="app-name">Portas Automáticas</div>
+        <div class="app-desc">Sensores fotoeléctricos detetam a interrupção de um feixe luminoso para accionar alarmes, portas automáticas e sistemas de segurança industrial.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon">🔬</div>
+        <div class="app-name">Espectroscopia de Fotoeletrões</div>
+        <div class="app-desc">Técnica analítica que usa o efeito fotoelétrico para determinar a composição química de materiais, analisando os eletrões emitidos por raios-X ou UV.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon">🌙</div>
+        <div class="app-name">Visão Noturna</div>
+        <div class="app-desc">Os tubos intensificadores de imagem convertem fotões infravermelhos em eletrões (via efeito fotoelétrico) e depois novamente em fotões visíveis, amplificando imagens em ambientes escuros.</div>
+      </div>
+      <div class="app-card reveal">
+        <div class="app-icon">⚕️</div>
+        <div class="app-name">Medicina Nuclear</div>
+        <div class="app-desc">Os detetores de cintilação em PET scans e tomografias utilizam o princípio fotoelétrico para converter raios gama em sinais mensuráveis que formam imagens médicas de diagnóstico.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════ QUIZ ══════ -->
+  <section id="quiz">
+    <div class="sec-header reveal">
+      <span class="sec-num">05 — Teste de Conhecimento</span>
+      <h2 class="sec-title">Quanto Aprendeste?</h2>
+      <div class="sec-line"></div>
+    </div>
+    <div class="quiz-box">
+      <div id="quizContainer"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div>
+    <div class="footer-title">Efeito Fotoelétrico — Einstein</div>
+    <div style="color:var(--muted); font-size:0.9rem; margin-top:0.3rem;">Física e Química · Módulo EQ1</div>
+  </div>
+  <div class="footer-meta">
+    Grupo 5 · 1.º TGPSI<br>
+    Escola Secundária D. Inês de Castro<br>
+    Ano Letivo 2025–2026
+  </div>
+</footer>
+
+<script>
+// ────────────────────────────────────────────────
+// CURSOR
+// ────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+function animCursor() {
+  cursor.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+  rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+  ring.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+  requestAnimationFrame(animCursor);
+}
+animCursor();
+
+// ────────────────────────────────────────────────
+// BACKGROUND CANVAS (particle wave)
+// ────────────────────────────────────────────────
+const bgC = document.getElementById('bgCanvas');
+const bgCtx = bgC.getContext('2d');
+bgC.width = window.innerWidth; bgC.height = window.innerHeight;
+window.addEventListener('resize', () => { bgC.width = window.innerWidth; bgC.height = window.innerHeight; });
+
+const dots = Array.from({length: 80}, () => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  r: Math.random() * 1.5 + 0.5,
+  vx: (Math.random()-0.5)*0.3,
+  vy: (Math.random()-0.5)*0.3,
+}));
+
+function drawBg() {
+  bgCtx.clearRect(0, 0, bgC.width, bgC.height);
+  dots.forEach(d => {
+    d.x += d.vx; d.y += d.vy;
+    if (d.x < 0) d.x = bgC.width;
+    if (d.x > bgC.width) d.x = 0;
+    if (d.y < 0) d.y = bgC.height;
+    if (d.y > bgC.height) d.y = 0;
+    bgCtx.beginPath();
+    bgCtx.arc(d.x, d.y, d.r, 0, Math.PI*2);
+    bgCtx.fillStyle = 'rgba(232,197,71,0.6)';
+    bgCtx.fill();
+  });
+  dots.forEach((a, i) => {
+    for (let j = i+1; j < dots.length; j++) {
+      const b = dots[j];
+      const dist = Math.hypot(a.x-b.x, a.y-b.y);
+      if (dist < 120) {
+        bgCtx.beginPath();
+        bgCtx.moveTo(a.x, a.y);
+        bgCtx.lineTo(b.x, b.y);
+        bgCtx.strokeStyle = `rgba(232,197,71,${0.08 * (1-dist/120)})`;
+        bgCtx.lineWidth = 0.5;
+        bgCtx.stroke();
+      }
+    }
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ────────────────────────────────────────────────
+// HERO PHOTOELECTRIC CANVAS
+// ────────────────────────────────────────────────
+const pc = document.getElementById('photoCanvas');
+const pCtx = pc.getContext('2d');
+pc.width = 480; pc.height = 420;
+
+let photons = [];
+let electrons = [];
+let time = 0;
+const METAL_Y = 260;
+
+function spawnPhoton() {
+  photons.push({
+    x: Math.random() * 200 + 20,
+    y: 0,
+    vx: (Math.random()-0.5)*0.5,
+    vy: 3 + Math.random()*1.5,
+    hue: Math.floor(Math.random()*60 + 240),
+    size: Math.random()*2+1.5,
+    alive: true,
+  });
+}
+
+function drawHero() {
+  pCtx.clearRect(0, 0, 480, 420);
+  time++;
+  if (time % 25 === 0) spawnPhoton();
+
+  // Metal surface
+  const grad = pCtx.createLinearGradient(0, METAL_Y, 0, 420);
+  grad.addColorStop(0, '#1a1a2e');
+  grad.addColorStop(1, '#0d0d1a');
+  pCtx.fillStyle = grad;
+  pCtx.fillRect(0, METAL_Y, 480, 160);
+
+  // Metal shine line
+  pCtx.beginPath();
+  pCtx.moveTo(0, METAL_Y);
+  pCtx.lineTo(480, METAL_Y);
+  pCtx.strokeStyle = 'rgba(232,197,71,0.5)';
+  pCtx.lineWidth = 1.5;
+  pCtx.stroke();
+
+  // Metal label
+  pCtx.font = '11px JetBrains Mono, monospace';
+  pCtx.fillStyle = 'rgba(232,197,71,0.4)';
+  pCtx.fillText('SUPERFÍCIE METÁLICA', 12, METAL_Y + 22);
+
+  // Draw photons
+  photons.forEach((p, i) => {
+    if (!p.alive) return;
+    p.x += p.vx; p.y += p.vy;
+    if (p.y >= METAL_Y) {
+      p.alive = false;
+      // Spawn electron
+      electrons.push({
+        x: p.x, y: METAL_Y,
+        vx: (Math.random()-0.5)*4,
+        vy: -(3+Math.random()*3),
+        life: 80, maxLife: 80,
+      });
+      // Flash
+      pCtx.beginPath();
+      pCtx.arc(p.x, METAL_Y, 18, 0, Math.PI*2);
+      pCtx.fillStyle = 'rgba(232,197,71,0.4)';
+      pCtx.fill();
+    }
+    // Photon glow
+    const radG = pCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 8);
+    radG.addColorStop(0, `hsla(${p.hue}, 80%, 70%, 0.9)`);
+    radG.addColorStop(1, 'transparent');
+    pCtx.fillStyle = radG;
+    pCtx.beginPath();
+    pCtx.arc(p.x, p.y, 8, 0, Math.PI*2);
+    pCtx.fill();
+    pCtx.beginPath();
+    pCtx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+    pCtx.fillStyle = 'white';
+    pCtx.fill();
+    // Wave trail
+    for (let t = 1; t <= 5; t++) {
+      pCtx.beginPath();
+      pCtx.arc(p.x - p.vx*t*3, p.y - p.vy*t*3, 1, 0, Math.PI*2);
+      pCtx.fillStyle = `hsla(${p.hue}, 80%, 70%, ${0.3-t*0.05})`;
+      pCtx.fill();
+    }
+  });
+  photons = photons.filter(p => p.alive && p.y < 500);
+
+  // Draw electrons
+  electrons.forEach((e, i) => {
+    e.x += e.vx;
+    e.y += e.vy;
+    e.vy += 0.05; // slight gravity
+    e.life--;
+    const alpha = e.life / e.maxLife;
+    const radE = pCtx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 6);
+    radE.addColorStop(0, `rgba(79,195,247,${alpha})`);
+    radE.addColorStop(1, 'transparent');
+    pCtx.fillStyle = radE;
+    pCtx.beginPath();
+    pCtx.arc(e.x, e.y, 6, 0, Math.PI*2);
+    pCtx.fill();
+    pCtx.beginPath();
+    pCtx.arc(e.x, e.y, 2, 0, Math.PI*2);
+    pCtx.fillStyle = `rgba(255,255,255,${alpha})`;
+    pCtx.fill();
+    // Label
+    if (e.life > 60) {
+      pCtx.font = '9px JetBrains Mono, monospace';
+      pCtx.fillStyle = `rgba(79,195,247,${alpha})`;
+      pCtx.fillText('e⁻', e.x+5, e.y-5);
+    }
+  });
+  electrons = electrons.filter(e => e.life > 0 && e.y > -50 && e.y < 500);
+
+  // Light label
+  pCtx.font = '10px JetBrains Mono, monospace';
+  pCtx.fillStyle = 'rgba(232,197,71,0.5)';
+  pCtx.fillText('▾ FOTÕES (hf)', 20, 22);
+
+  requestAnimationFrame(drawHero);
+}
+drawHero();
+
+// ────────────────────────────────────────────────
+// SIMULATOR
+// ────────────────────────────────────────────────
+const simC = document.getElementById('simCanvas');
+const sCtx = simC.getContext('2d');
+simC.width = simC.clientWidth * 2 || 800;
+simC.height = simC.clientHeight * 2 || 680;
+
+const materials = {
+  cs: { name:'Césio', w0: 2.0 },
+  na: { name:'Sódio', w0: 2.3 },
+  al: { name:'Alumínio', w0: 4.1 },
+  cu: { name:'Cobre', w0: 4.7 },
+  au: { name:'Ouro', w0: 5.1 },
+};
+const H_EV = 4.136e-15; // eV·s
+
+let simElectrons = [];
+let simPhotons = [];
+let simTime = 0;
+
+function getParams() {
+  const freq = parseFloat(document.getElementById('freqSlider').value) * 1e14;
+  const intensity = parseInt(document.getElementById('intSlider').value);
+  const mat = document.getElementById('materialSelect').value;
+  const w0 = materials[mat].w0;
+  const photonE = H_EV * freq;
+  const ec = photonE - w0;
+  return { freq, intensity, mat, w0, photonE, ec };
+}
+
+function updateReadouts() {
+  const p = getParams();
+  document.getElementById('freqDisplay').textContent = (p.freq/1e14).toFixed(1);
+  document.getElementById('intDisplay').textContent = document.getElementById('intSlider').value;
+  document.getElementById('rWork').textContent = `${p.w0.toFixed(1)} eV`;
+  document.getElementById('rEnergia').textContent = `${p.photonE.toFixed(2)} eV`;
+  const ecEl = document.getElementById('rEc');
+  if (p.ec > 0) {
+    ecEl.textContent = `${p.ec.toFixed(2)} eV`;
+    ecEl.className = 'readout-value status-ok';
+  } else {
+    ecEl.textContent = `—`;
+    ecEl.className = 'readout-value status-fail';
+  }
+}
+
+const SIM_METAL = simC.height * 0.55;
+const SIM_LEFT = 80;
+
+function drawSim() {
+  simTime++;
+  const p = getParams();
+  const W = simC.width, H = simC.height;
+  sCtx.clearRect(0, 0, W, H);
+
+  // BG
+  sCtx.fillStyle = '#0f0f1a';
+  sCtx.fillRect(0, 0, W, H);
+
+  // Metal plate
+  const mGrad = sCtx.createLinearGradient(SIM_LEFT, SIM_METAL, SIM_LEFT, H);
+  mGrad.addColorStop(0, '#1c1c30');
+  mGrad.addColorStop(1, '#0a0a15');
+  sCtx.fillStyle = mGrad;
+  sCtx.fillRect(SIM_LEFT, SIM_METAL, 220, H - SIM_METAL);
+  sCtx.strokeStyle = p.ec > 0 ? 'rgba(232,197,71,0.7)' : 'rgba(100,100,130,0.5)';
+  sCtx.lineWidth = 2;
+  sCtx.strokeRect(SIM_LEFT, SIM_METAL, 220, H - SIM_METAL);
+
+  // Metal label
+  sCtx.font = `${22}px JetBrains Mono`;
+  sCtx.fillStyle = 'rgba(232,197,71,0.35)';
+  sCtx.fillText(materials[p.mat].name.toUpperCase(), SIM_LEFT + 14, SIM_METAL + 40);
+  sCtx.font = '18px JetBrains Mono';
+  sCtx.fillStyle = 'rgba(232,197,71,0.3)';
+  sCtx.fillText(`W₀ = ${p.w0} eV`, SIM_LEFT + 14, SIM_METAL + 66);
+
+  // Freq → color mapping
+  const normF = Math.min(Math.max((p.freq - 3e14) / 12e14, 0), 1);
+  const photonHue = 270 - normF * 230;
+  const photonColor = `hsl(${photonHue}, 90%, 65%)`;
+
+  // Spawn photons
+  if (simTime % Math.max(2, Math.floor(20 - p.intensity/7)) === 0) {
+    simPhotons.push({
+      x: 0, y: SIM_METAL * (0.2 + Math.random()*0.5),
+      targetX: SIM_LEFT + 20 + Math.random()*180,
+      targetY: SIM_METAL,
+      t: 0, maxT: 40 + Math.random()*20,
+      color: photonColor,
+      alive: true,
+    });
+  }
+
+  // Draw photons
+  simPhotons.forEach(ph => {
+    if (!ph.alive) return;
+    ph.t++;
+    const progress = ph.t / ph.maxT;
+    ph.cx = ph.x + (ph.targetX - ph.x) * progress;
+    ph.cy = ph.y + (ph.targetY - ph.y) * progress;
+    if (ph.t >= ph.maxT) {
+      ph.alive = false;
+      if (p.ec > 0) {
+        const speed = Math.sqrt(p.ec) * 30;
+        simElectrons.push({
+          x: ph.targetX, y: SIM_METAL,
+          vx: (Math.random()-0.5)*speed*0.5,
+          vy: -(speed + Math.random()*20),
+          life: 90, maxLife: 90,
+        });
+      }
+      return;
+    }
+    const rG = sCtx.createRadialGradient(ph.cx, ph.cy, 0, ph.cx, ph.cy, 14);
+    rG.addColorStop(0, ph.color.replace('hsl','hsla').replace(')', ', 0.8)'));
+    rG.addColorStop(1, 'transparent');
+    sCtx.fillStyle = rG;
+    sCtx.beginPath(); sCtx.arc(ph.cx, ph.cy, 14, 0, Math.PI*2); sCtx.fill();
+    sCtx.beginPath(); sCtx.arc(ph.cx, ph.cy, 4, 0, Math.PI*2);
+    sCtx.fillStyle = 'white'; sCtx.fill();
+    // Trail
+    for (let t = 1; t <= 4; t++) {
+      const tx = ph.cx - (ph.targetX - ph.x)/ph.maxT * t * 4;
+      const ty = ph.cy - (ph.targetY - ph.y)/ph.maxT * t * 4;
+      sCtx.beginPath(); sCtx.arc(tx, ty, 3-t*0.5, 0, Math.PI*2);
+      sCtx.fillStyle = ph.color.replace('hsl','hsla').replace(')', `, ${0.3-t*0.07})`);
+      sCtx.fill();
+    }
+    // Label
+    sCtx.font = '16px JetBrains Mono';
+    sCtx.fillStyle = ph.color;
+    sCtx.fillText('hf', ph.cx+10, ph.cy-8);
+  });
+  simPhotons = simPhotons.filter(ph => ph.alive);
+
+  // Draw electrons
+  simElectrons.forEach(e => {
+    e.x += e.vx; e.y += e.vy; e.vy += 0.3; e.life--;
+    const alpha = e.life / e.maxLife;
+    const rE = sCtx.createRadialGradient(e.x, e.y, 0, e.x, e.y, 10);
+    rE.addColorStop(0, `rgba(79,195,247,${alpha*0.9})`);
+    rE.addColorStop(1, 'transparent');
+    sCtx.fillStyle = rE;
+    sCtx.beginPath(); sCtx.arc(e.x, e.y, 10, 0, Math.PI*2); sCtx.fill();
+    sCtx.beginPath(); sCtx.arc(e.x, e.y, 3, 0, Math.PI*2);
+    sCtx.fillStyle = `rgba(255,255,255,${alpha})`; sCtx.fill();
+    sCtx.font = '14px JetBrains Mono';
+    sCtx.fillStyle = `rgba(79,195,247,${alpha})`;
+    sCtx.fillText('e⁻', e.x+8, e.y-8);
+  });
+  simElectrons = simElectrons.filter(e => e.life > 0 && e.y > -200);
+
+  // No emission warning
+  if (p.ec <= 0) {
+    sCtx.font = 'bold 22px JetBrains Mono';
+    sCtx.fillStyle = 'rgba(255,107,107,0.9)';
+    sCtx.fillText('✕ SEM EMISSÃO FOTOELÉTRICA', W/2 - 200, SIM_METAL - 30);
+    sCtx.font = '18px JetBrains Mono';
+    sCtx.fillStyle = 'rgba(255,107,107,0.6)';
+    sCtx.fillText(`hf = ${p.photonE.toFixed(2)} eV < W₀ = ${p.w0} eV`, W/2 - 180, SIM_METAL - 8);
+  } else {
+    sCtx.font = '18px JetBrains Mono';
+    sCtx.fillStyle = 'rgba(105,219,124,0.7)';
+    sCtx.fillText(`Ec = ${p.ec.toFixed(2)} eV`, SIM_LEFT + 260, SIM_METAL - 14);
+  }
+
+  // Axes labels
+  sCtx.font = '18px JetBrains Mono';
+  sCtx.fillStyle = 'rgba(232,197,71,0.4)';
+  sCtx.fillText('FOTÕES ▶', 16, 40);
+
+  requestAnimationFrame(drawSim);
+}
+drawSim();
+
+['freqSlider','intSlider','materialSelect'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateReadouts);
+});
+updateReadouts();
+
+// Resize sim canvas
+function resizeSim() {
+  simC.width = simC.clientWidth * devicePixelRatio;
+  simC.height = simC.clientHeight * devicePixelRatio;
+}
+resizeSim();
+window.addEventListener('resize', resizeSim);
+
+// ────────────────────────────────────────────────
+// SCROLL REVEAL
+// ────────────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal, .tl-item').forEach(el => observer.observe(el));
+
+// ────────────────────────────────────────────────
+// QUIZ
+// ────────────────────────────────────────────────
+// As perguntas guardam a resposta correta como texto (correctText),
+// para que o shuffle das opções não quebre a lógica.
+const questions = [
+  {
+    q: "O que determina a emissão de eletrões no efeito fotoelétrico?",
+    opts: ["A intensidade da luz", "A frequência da luz", "A cor da superfície metálica", "A temperatura do metal"],
+    correctText: "A frequência da luz",
+    feedback: "Correto! É a frequência da luz que determina se os eletrões são emitidos. Abaixo da frequência limiar, não há emissão independentemente da intensidade."
+  },
+  {
+    q: "O que é o trabalho de extração (W₀)?",
+    opts: ["A energia cinética do eletrão emitido", "A frequência mínima da luz", "A energia mínima necessária para libertar um eletrão do metal", "A constante de Planck"],
+    correctText: "A energia mínima necessária para libertar um eletrão do metal",
+    feedback: "Exato! O trabalho de extração é a energia mínima necessária para arrancar um eletrão da superfície metálica, característica de cada material."
+  },
+  {
+    q: "Se duplicarmos a intensidade da luz mantendo a mesma frequência, o que acontece?",
+    opts: ["Os eletrões saem com o dobro da energia", "Nenhuma alteração — frequência é o que importa", "O dobro dos eletrões é emitido, mas com a mesma energia", "A frequência limiar diminui"],
+    correctText: "O dobro dos eletrões é emitido, mas com a mesma energia",
+    feedback: "Correto! Aumentar a intensidade significa mais fotões, logo mais eletrões emitidos — mas cada fotão (e cada eletrão) tem a mesma energia. A energia cinética não muda."
+  },
+  {
+    q: "Qual é a expressão correta para a energia cinética máxima do eletrão emitido?",
+    opts: ["Ec = hf + W₀", "Ec = hf · W₀", "Ec = hf − W₀", "Ec = W₀ / hf"],
+    correctText: "Ec = hf − W₀",
+    feedback: "Correto! Ec = hf − W₀. O fotão transfere energia hf ao eletrão; parte (W₀) é usada para vencer a ligação ao metal e o resto converte-se em energia cinética."
+  },
+  {
+    q: "Porque recebeu Einstein o Prémio Nobel da Física em 1921?",
+    opts: ["Pela Teoria da Relatividade Especial", "Pela equação E = mc²", "Pela explicação do efeito fotoelétrico", "Pela Teoria da Gravitação"],
+    correctText: "Pela explicação do efeito fotoelétrico",
+    feedback: "Correto! Einstein ganhou o Nobel especificamente pela sua explicação do efeito fotoelétrico, não pela relatividade. Isso surpreende muita gente!"
+  },
+  {
+    q: "O que é um fotão?",
+    opts: ["Uma onda sonora de alta frequência", "Um eletrão de alta energia", "Uma partícula de luz com energia E = hf", "Um átomo de luz"],
+    correctText: "Uma partícula de luz com energia E = hf",
+    feedback: "Exato! Um fotão é o quantum de luz — uma partícula discreta de radiação eletromagnética com energia proporcional à sua frequência (E = hf)."
+  },
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+let shuffledQuestions = [];
+
+function prepareQuestions() {
+  shuffledQuestions = questions.map(q => {
+    // randint 0-3: posição aleatória para a resposta certa
+    const correctIdx = Math.floor(Math.random() * 4);
+    // pega nas erradas e baralha-as entre si
+    const wrongs = q.opts.filter(o => o !== q.correctText);
+    for (let i = wrongs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [wrongs[i], wrongs[j]] = [wrongs[j], wrongs[i]];
+    }
+    // insere a certa na posição sorteada
+    const finalOpts = [...wrongs];
+    finalOpts.splice(correctIdx, 0, q.correctText);
+    return { ...q, shuffledOpts: finalOpts, correctIdx };
+  });
+}
+
+function renderQuiz() {
+  const container = document.getElementById('quizContainer');
+  if (current >= shuffledQuestions.length) {
+    const pct = Math.round(score / shuffledQuestions.length * 100);
+    container.innerHTML = `
+      <div class="quiz-score">${score} / ${shuffledQuestions.length}</div>
+      <div class="quiz-result-text">
+        ${pct >= 80 ? '🏆 Excelente! Dominaste o efeito fotoelétrico!' :
+          pct >= 50 ? '⚡ Bom esforço! Revê os conceitos e tenta de novo.' :
+          '📚 Estuda mais um pouco — a física é fascinante!'}
+        <br><br>
+        <span style="color:var(--gold)">Pontuação: ${pct}%</span>
+      </div>
+      <div class="quiz-nav" style="justify-content:center;margin-top:2rem">
+        <button class="btn-primary" onclick="restartQuiz()">Recomeçar Quiz</button>
+      </div>
+    `;
+    return;
+  }
+  const q = shuffledQuestions[current];
+  container.innerHTML = `
+    <div class="quiz-progress">PERGUNTA ${current+1} / ${shuffledQuestions.length}</div>
+    <div class="quiz-question" style="margin-top:1rem">${q.q}</div>
+    <div class="quiz-options">
+      ${q.shuffledOpts.map((o, i) => `<button class="quiz-btn" onclick="answer(${i})">${String.fromCharCode(65+i)}) ${o}</button>`).join('')}
+    </div>
+    <div class="quiz-feedback" id="qFeedback"></div>
+    <div class="quiz-nav">
+      <div></div>
+      <button class="btn-primary" id="nextBtn" style="display:none" onclick="nextQ()">Próxima →</button>
+    </div>
+  `;
+  answered = false;
+}
+
+window.answer = function(idx) {
+  if (answered) return;
+  answered = true;
+  const q = shuffledQuestions[current];
+  const btns = document.querySelectorAll('.quiz-btn');
+  const fb = document.getElementById('qFeedback');
+  btns.forEach((b, i) => {
+    if (i === q.correctIdx) b.classList.add('correct');
+    else if (i === idx && idx !== q.correctIdx) b.classList.add('wrong');
+    b.style.pointerEvents = 'none';
+  });
+  if (idx === q.correctIdx) {
+    score++;
+    fb.className = 'quiz-feedback correct show';
+    fb.textContent = '✓ ' + q.feedback;
+  } else {
+    fb.className = 'quiz-feedback wrong show';
+    fb.textContent = '✗ ' + q.feedback;
+  }
+  document.getElementById('nextBtn').style.display = 'block';
+};
+
+window.nextQ = function() {
+  current++;
+  renderQuiz();
+};
+
+window.restartQuiz = function() {
+  current = 0; score = 0; answered = false;
+  prepareQuestions(); // novo shuffle ao recomeçar
+  renderQuiz();
+};
+
+prepareQuestions();
+renderQuiz();
+</script>
+</body>
+</html>
